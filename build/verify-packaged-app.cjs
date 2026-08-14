@@ -53,6 +53,14 @@ module.exports = async function verifyPackagedApp(context) {
         `but electron-builder is packaging ${platform}/${arch}. Run npm run rebuild:sqlite3 on the target platform before packaging.`
     );
   }
+
+  const expectedAbi = expectedElectronAbi();
+  if (expectedAbi != null && !nativeAbiMatches(nativeModule, expectedAbi)) {
+    throw new Error(
+      `Packaged better-sqlite3 native module was compiled for a different Node ABI than Electron ${expectedElectronVersion()}. ` +
+        `Run npm run rebuild:sqlite3 before packaging.`
+    );
+  }
 };
 
 function cleanupBetterSqlitePackage(resourcesDir) {
@@ -230,4 +238,44 @@ function formatNativeInfo(info) {
   return info.arch === "universal" && info.archs?.length
     ? `${info.platform}/${info.arch} (${info.archs.join(", ")})`
     : `${info.platform}/${info.arch}`;
+}
+
+function expectedElectronVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(projectRoot(), "node_modules", "electron", "package.json"), "utf8"));
+    return pkg.version;
+  } catch {
+    return undefined;
+  }
+}
+
+function expectedElectronAbi() {
+  const version = expectedElectronVersion();
+  if (!version) {
+    return undefined;
+  }
+  try {
+    const { getAbi } = require("node-abi");
+    return Number(getAbi(version, "electron"));
+  } catch {
+    return undefined;
+  }
+}
+
+// Reads the NODE_MODULE_VERSION of a compiled .node addon by attempting to
+// dlopen it under the current (system) Node runtime and parsing the error. If
+// it loads, the addon matches the system Node ABI; otherwise the error reports
+// the ABI the addon was built against.
+function nativeAbiMatches(file, expectedAbi) {
+  try {
+    process.dlopen({ exports: {} }, file);
+    return process.versions.modules === expectedAbi;
+  } catch (error) {
+    const match = /NODE_MODULE_VERSION (\d+)/.exec(String(error?.message || ""));
+    return match ? Number(match[1]) === expectedAbi : false;
+  }
+}
+
+function projectRoot() {
+  return path.resolve(__dirname, "..");
 }
