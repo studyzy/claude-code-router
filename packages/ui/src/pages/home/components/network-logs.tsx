@@ -7,7 +7,7 @@ import {
   createLogBodyPreviewText, Database, Dialog, DialogBody, DialogContent, DialogHeader, DialogTitle, formatBytes, formatCompactNumber, formatDuration,
   formatLogDateTime, formatLogTokenSummary, formatNetworkRequestRaw, formatNetworkResponseRaw, formatRouteTracePath, formatUsdCost,
   FormattedLogBody,
-  isJsonContainer, isLargeLogBody, jsonChildPath, logRequestModel,
+  isJsonContainer, isLargeLogBody, jsonChildPath, logRequestModel, logTotalInputTokens,
   LogBodyFormatMode, logBodyLargeTextThreshold, logBodyPreviewTextLimit, LogBodyWorkerResponse,
   logResolvedRouteModel, logSelectOptions, motion, MoveRight, Network, networkCodeLabel,
   networkExchangeMatchesQuery, networkHeaderRows, networkLifecycleLabel, networkQueryRows, networkRowId, networkSummaryRows,
@@ -976,7 +976,7 @@ function LogExpandedDetails({
         {entry.credentialChain.length ? <LogMetric label={t("Credential chain")} value={entry.credentialChain.join(" > ")} /> : null}
         {hasCredentialInfo ? <LogMetric label={t("Credential saturated")} value={entry.credentialSaturated ? t("Yes") : t("No")} /> : null}
         {entry.retryAttempts.length > 0 ? <LogMetric label={t("Retry attempts")} value={String(entry.retryAttempts.length)} /> : null}
-        <LogMetric label={t("输入")} value={formatCompactNumber(entry.inputTokens, numberLocale)} />
+        <LogMetric label={t("输入")} value={formatCompactNumber(logTotalInputTokens(entry), numberLocale)} />
         <LogMetric label={t("输出")} value={formatCompactNumber(entry.outputTokens, numberLocale)} />
         <LogMetric label={t("Thinking")} value={formatCompactNumber(entry.reasoningTokens, numberLocale)} />
         <LogMetric label={t("缓存读取")} value={formatCompactNumber(entry.cacheReadTokens, numberLocale)} />

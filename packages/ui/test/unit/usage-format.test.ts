@@ -90,12 +90,12 @@ test("formatLogTokenSummary shows cache hit rate percentage after cache tokens",
   };
   assert.equal(
     formatLogTokenSummary(hit, translate, "en-US"),
-    "272 入  71 出  8,960(97.1%) Cache"
+    "9,232 入  71 出  8,960(97.1%) Cache"
   );
   const translateZh = (value: string) => (value === "Cache" ? "缓存" : value);
   assert.equal(
     formatLogTokenSummary(hit, translateZh, "zh-CN"),
-    "272 入  71 出  8,960(97.1%) 缓存"
+    "9,232 入  71 出  8,960(97.1%) 缓存"
   );
 
   // Full cache hit yields 100%
@@ -106,7 +106,7 @@ test("formatLogTokenSummary shows cache hit rate percentage after cache tokens",
   };
   assert.equal(
     formatLogTokenSummary(fullHit, translate, "en-US"),
-    "0 入  71 出  1,000(100%) Cache"
+    "1,000 入  71 出  1,000(100%) Cache"
   );
 });
 

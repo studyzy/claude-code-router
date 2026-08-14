@@ -625,7 +625,7 @@ function toStoredUsageEvent(row: Record<string, SqlValue>): StoredUsageEvent {
 
 const usageTotalsSelect = `
             COUNT(*) AS request_count,
-            COALESCE(SUM(input_tokens), 0) AS input_tokens,
+            COALESCE(SUM(input_tokens + cache_read_tokens + cache_write_tokens), 0) AS input_tokens,
             COALESCE(SUM(output_tokens), 0) AS output_tokens,
             COALESCE(SUM(cache_read_tokens), 0) AS cache_read_tokens,
             COALESCE(SUM(cache_write_tokens), 0) AS cache_write_tokens,
@@ -923,7 +923,7 @@ function buildTotals(events: StoredUsageEvent[]): UsageTotals {
   }
 
   const requestCount = events.length;
-  const inputTokens = sum(events, (event) => event.inputTokens);
+  const inputTokens = sum(events, (event) => event.inputTokens + event.cacheReadTokens + event.cacheWriteTokens);
   const outputTokens = sum(events, (event) => event.outputTokens);
   const cacheTokens = sum(events, (event) => event.cacheReadTokens);
   const costUsd = sum(events, (event) => event.costUsd);

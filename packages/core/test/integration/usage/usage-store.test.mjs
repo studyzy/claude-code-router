@@ -140,7 +140,7 @@ test("UsageStore aggregates stats in SQLite without loading all events", async (
     assert.equal(stats.totals.requestCount, 2);
     assert.equal(stats.totals.errorCount, 1);
     assert.equal(stats.totals.totalTokens, 27);
-    assert.equal(stats.totals.inputTokens, 14);
+    assert.equal(stats.totals.inputTokens, 16);
     assert.equal(stats.totals.outputTokens, 11);
     assert.equal(stats.recentRequests.length, 2);
     assert.equal(stats.models[0]?.requestCount, 1);
@@ -390,7 +390,7 @@ test("lightweight Fusion usage normalizes OpenAI cache tokens and estimates unco
     }), true);
 
     const stats = await store.getStats("today", { includeProxy: true });
-    assert.equal(stats.totals.inputTokens, 40);
+    assert.equal(stats.totals.inputTokens, 50);
     assert.equal(stats.totals.cacheTokens, 10);
     assert.equal(stats.totals.totalTokens, 55);
     assert.equal(stats.totals.costUsd, 0.0025);

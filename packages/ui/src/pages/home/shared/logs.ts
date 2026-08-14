@@ -27,6 +27,18 @@ export function formatLogDateTime(value: string): string {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds} ${offset}`;
 }
 
+/**
+ * Total input tokens reported by the provider. Providers that fold cache hits
+ * into their prompt token count (OpenAI/DeepSeek: prompt_tokens includes
+ * cached tokens) have those separated out at storage time for billing
+ * (input_tokens excludes cache reads). Recombine them so "input" matches what
+ * the provider reports, and stays consistent across Anthropic-style providers
+ * whose input tokens never include cache.
+ */
+export function logTotalInputTokens(entry: Pick<RequestLogEntry, "cacheReadTokens" | "cacheWriteTokens" | "inputTokens">): number {
+  return entry.inputTokens + entry.cacheReadTokens + entry.cacheWriteTokens;
+}
+
 export function formatLogTokenSummary(entry: RequestLogEntry, t: (value: string) => string, locale?: Intl.LocalesArgument): string {
   if (
     entry.totalTokens === 0 &&
@@ -39,7 +51,7 @@ export function formatLogTokenSummary(entry: RequestLogEntry, t: (value: string)
     return "-";
   }
   const values = [
-    `${formatCompactNumber(entry.inputTokens, locale)} ${t("入")}`,
+    `${formatCompactNumber(logTotalInputTokens(entry), locale)} ${t("入")}`,
     `${formatCompactNumber(entry.outputTokens, locale)} ${t("出")}`
   ];
 
