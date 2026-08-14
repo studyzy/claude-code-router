@@ -4893,9 +4893,17 @@ function extractUsageSnapshot(payload: unknown): UsageSnapshot | undefined {
     : isRecord(usage.completion_tokens_details)
       ? usage.completion_tokens_details
       : undefined;
+  // DeepSeek-style providers (and gateways mirroring them) return Anthropic-style
+  // fields present-but-zero (e.g. cache_read_input_tokens: 0, cached_tokens: 0)
+  // alongside their real cache numbers (prompt_cache_hit_tokens). Prefer the first
+  // non-zero candidate so those zero values cannot shadow real cache tokens.
+  const hasDeepSeekCacheFields =
+    usage.prompt_cache_hit_tokens !== undefined ||
+    usage.prompt_cache_miss_tokens !== undefined;
   const hasAnthropicCacheFields =
-    usage.cache_read_input_tokens !== undefined ||
-    usage.cache_creation_input_tokens !== undefined;
+    !hasDeepSeekCacheFields &&
+    (usage.cache_read_input_tokens !== undefined ||
+      usage.cache_creation_input_tokens !== undefined);
   const hasOpenAiCacheFields =
     inputDetails?.cached_tokens !== undefined ||
     inputDetails?.cache_creation_tokens !== undefined ||
@@ -4906,11 +4914,13 @@ function extractUsageSnapshot(payload: unknown): UsageSnapshot | undefined {
   const cacheWrite1hTokens = asNumber(cacheCreation?.ephemeral_1h_input_tokens);
 
   return {
-    cacheReadTokens:
-      asNumber(usage.cache_read_tokens) ??
-      asNumber(usage.cache_read_input_tokens) ??
-      asNumber(usage.cached_tokens) ??
-      asNumber(inputDetails?.cached_tokens),
+    cacheReadTokens: firstNonZeroNumber(
+      asNumber(usage.prompt_cache_hit_tokens),
+      asNumber(usage.cache_read_tokens),
+      asNumber(usage.cache_read_input_tokens),
+      asNumber(usage.cached_tokens),
+      asNumber(inputDetails?.cached_tokens)
+    ),
     cacheWrite1hTokens,
     cacheWrite5mTokens,
     cacheWriteTokens:
@@ -4962,6 +4972,15 @@ function mergeUsageSnapshots(primary: UsageNumbers | undefined, fallback: UsageS
 function sumOptionalNumbers(...values: Array<number | undefined>): number | undefined {
   const present = values.filter((value): value is number => value !== undefined);
   return present.length > 0 ? present.reduce((total, value) => total + value, 0) : undefined;
+}
+
+function firstNonZeroNumber(...values: Array<number | undefined>): number | undefined {
+  for (const value of values) {
+    if (value !== undefined && value > 0) {
+      return value;
+    }
+  }
+  return values.find((value) => value !== undefined);
 }
 
 function readResponseHeader(headers: Headers | HeaderRecord | undefined, name: string): string | undefined {

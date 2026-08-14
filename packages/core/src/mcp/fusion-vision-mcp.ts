@@ -465,9 +465,12 @@ function readVisionUsage(response: Response | undefined, payload: unknown): Reco
   return {
     cache_read_tokens:
       headerNumber("x-gateway-billing-cache-read-tokens") ??
-      readNumber(usage.cache_read_tokens) ??
-      readNumber(usage.cache_read_input_tokens) ??
-      readNumber(inputDetails.cached_tokens),
+      firstNonZeroNumber(
+        readNumber(usage.prompt_cache_hit_tokens),
+        readNumber(usage.cache_read_tokens),
+        readNumber(usage.cache_read_input_tokens),
+        readNumber(inputDetails.cached_tokens)
+      ),
     cache_write_tokens:
       headerNumber("x-gateway-billing-cache-write-tokens") ??
       readNumber(usage.cache_write_tokens) ??
@@ -988,6 +991,15 @@ function readNumber(value: unknown): number | undefined {
     return Number.isFinite(parsed) ? parsed : undefined;
   }
   return undefined;
+}
+
+function firstNonZeroNumber(...values: Array<number | undefined>): number | undefined {
+  for (const value of values) {
+    if (value !== undefined && value > 0) {
+      return value;
+    }
+  }
+  return values.find((value) => value !== undefined);
 }
 
 function clampInteger(value: number, min: number, max: number): number {

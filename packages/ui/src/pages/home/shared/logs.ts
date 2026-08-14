@@ -44,7 +44,7 @@ export function formatLogTokenSummary(entry: RequestLogEntry, t: (value: string)
   ];
 
   if (entry.cacheReadTokens > 0) {
-    values.push(`${formatCompactNumber(entry.cacheReadTokens, locale)} ${t("Cache")}`);
+    values.push(`${formatCompactNumber(entry.cacheReadTokens, locale)}(${formatCacheHitRate(entry, locale)}) ${t("Cache")}`);
   }
   if (entry.cacheWriteTokens > 0) {
     values.push(`${formatCompactNumber(entry.cacheWriteTokens, locale)} ${t("Cache write")}`);
@@ -54,6 +54,15 @@ export function formatLogTokenSummary(entry: RequestLogEntry, t: (value: string)
   }
 
   return values.join("  ");
+}
+
+function formatCacheHitRate(entry: RequestLogEntry, locale?: Intl.LocalesArgument): string {
+  const denominator = entry.inputTokens + entry.cacheReadTokens + entry.cacheWriteTokens;
+  const rate = denominator > 0 ? entry.cacheReadTokens / denominator : 0;
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+    style: "percent"
+  }).format(Math.max(0, Math.min(1, rate)));
 }
 
 export function logRequestModel(entry: RequestLogEntry): string {

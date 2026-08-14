@@ -52,6 +52,64 @@ test("formatLogTokenSummary uses the provided locale for token counts", () => {
   assert.equal(formatLogTokenSummary(entry, translate, "zh-CN"), "12.3万 入  1.2万 出");
 });
 
+test("formatLogTokenSummary shows cache hit rate percentage after cache tokens", () => {
+  const translate = (value: string) => value;
+  const base = {
+    cacheWriteTokens: 0,
+    client: "test",
+    costUsd: 0,
+    createdAt: "2026-06-30T00:00:00.000Z",
+    credentialChain: [],
+    credentialSaturated: false,
+    durationMs: 10,
+    id: 1,
+    isStream: false,
+    method: "POST",
+    model: "deepseek-test",
+    ok: true,
+    outputTokens: 71,
+    path: "/v1/chat/completions",
+    provider: "deepseek",
+    reasoningTokens: 0,
+    requestBody: { encoding: "utf8", text: "" },
+    requestHeaders: {},
+    requestId: "req_deepseek",
+    retryAttempts: [],
+    responseHeaders: {},
+    statusCode: 200,
+    totalTokens: 9303,
+    url: "https://example.test/v1/chat/completions"
+  };
+
+  // DeepSeek example: 8960 cache read of 9232 prompt-side tokens (97.1%)
+  const hit: RequestLogEntry = {
+    ...base,
+    cacheReadTokens: 8960,
+    inputTokens: 272,
+    outputTokens: 71
+  };
+  assert.equal(
+    formatLogTokenSummary(hit, translate, "en-US"),
+    "272 入  71 出  8,960(97.1%) Cache"
+  );
+  const translateZh = (value: string) => (value === "Cache" ? "缓存" : value);
+  assert.equal(
+    formatLogTokenSummary(hit, translateZh, "zh-CN"),
+    "272 入  71 出  8,960(97.1%) 缓存"
+  );
+
+  // Full cache hit yields 100%
+  const fullHit: RequestLogEntry = {
+    ...base,
+    cacheReadTokens: 1000,
+    inputTokens: 0
+  };
+  assert.equal(
+    formatLogTokenSummary(fullHit, translate, "en-US"),
+    "0 入  71 出  1,000(100%) Cache"
+  );
+});
+
 test("request log model summaries stay stable without list body text", () => {
   const entry: RequestLogEntry = {
     cacheReadTokens: 0,
